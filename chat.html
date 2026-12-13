@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #eaf2ff;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        #chatbox {
+            height: 350px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        input {
+            width: 70%;
+            padding: 12px;
+        }
+
+        button {
+            padding: 12px;
+            background: #4169e1;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .user {
+            color: blue;
+            margin: 12px;
+        }
+
+        .bot {
+            color: green;
+            margin: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>AI Chatbot</h2>
+
+    <div id="chatbox"></div>
+
+    <br>
+
+    <input
+        type="text"
+        id="message"
+        placeholder="Enter your message..."
+    >
+
+    <button onclick="sendMessage()">Send</button>
+    <button onclick="clearChat()">Clear</button>
+
+</div>
+
+<script>
+
+async function sendMessage() {
+
+    const input = document.getElementById("message");
+    const chatbox = document.getElementById("chatbox");
+
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    chatbox.innerHTML +=
+        `<p class="user"><b>You:</b> ${escapeHTML(message)}</p>`;
+
+    input.value = "";
+
+    try {
+
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Request failed");
+        }
+
+        chatbox.innerHTML +=
+            `<p class="bot"><b>AI:</b> ${escapeHTML(data.reply)}</p>`;
+
+    } catch (error) {
+
+        chatbox.innerHTML +=
+            `<p class="bot"><b>Error:</b> ${escapeHTML(error.message)}</p>`;
+
+    }
+
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+async function clearChat() {
+
+    await fetch("/history", {
+        method: "DELETE"
+    });
+
+    document.getElementById("chatbox").innerHTML = "";
+
+}
+
+</script>
+
+</body>
+</html>
